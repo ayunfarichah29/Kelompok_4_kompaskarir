@@ -1,9 +1,0 @@
-{
-  "app_name": "KompasKarier API",
-  "database_path": "database/kompaskarier.db",
-  "jwt_secret_env": "KOMPASKARIER_JWT_SECRET",
-  "jwt_expire_hours": 24,
-  "cors_origins": ["http://localhost:8080"],
-  "composite_weights": { "academic": 0.2, "assessment": 0.8 },
-  "top_recommendations": 3
-}
