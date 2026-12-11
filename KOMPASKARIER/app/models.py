@@ -97,7 +97,7 @@ class ScoringConfiguration(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     likert_weight = db.Column(db.Float, nullable=False, default=0.80)
     academic_weight = db.Column(db.Float, nullable=False, default=0.20)
-    version_no = db.Column(db.Integer, nullable=False, default=1)
+    version_no = db.Column(db.Integer, unique=True, nullable=False, default=1)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
 
 class CompetencyProfile(db.Model):
@@ -109,6 +109,9 @@ class CompetencyProfile(db.Model):
     profile_version = db.Column(db.Integer, nullable=False)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     generated_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    __table_args__ = (
+        db.UniqueConstraint("student_id", "profile_version", name="uq_student_profile_version"),
+    )
 
 class CompetencyScore(db.Model):
     __tablename__ = "competency_scores"
@@ -118,7 +121,7 @@ class CompetencyScore(db.Model):
     likert_score = db.Column(db.Float, nullable=False)
     academic_score = db.Column(db.Float, nullable=False)
     composite_score = db.Column(db.Float, nullable=False)
-    status = db.Column(db.String(40))
+    status = db.Column(db.String(40), nullable=False, default="CALCULATED")
     __table_args__ = (db.UniqueConstraint("profile_id", "competency_id", name="uq_profile_competency"),)
 
 class Career(db.Model):
@@ -185,9 +188,9 @@ class LearningResource(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text)
-    activity_type = db.String(60)
-    provider = db.String(150)
-    url = db.String(500)
+    activity_type = db.Column(db.String(60), nullable=False, default="KURSUS")
+    provider = db.Column(db.String(150))
+    url = db.Column(db.String(500))
     is_active = db.Column(db.Boolean, default=True, nullable=False)
 
 class ResourceCompetency(db.Model):
