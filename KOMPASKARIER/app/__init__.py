@@ -1,6 +1,6 @@
+import click
 from flask import Flask, jsonify
 from flask_wtf.csrf import generate_csrf
-from flask_login import current_user
 from .extensions import db, migrate, login_manager, csrf
 from .models import User
 from .routes.auth import bp as auth_bp
@@ -27,6 +27,20 @@ def create_app(config_class=Config):
     app.register_blueprint(auth_bp)
     app.register_blueprint(student_bp)
     app.register_blueprint(admin_bp)
+
+    @app.cli.command("init-db")
+    def init_db_command():
+        """Create all database tables from SQLAlchemy models."""
+        db.create_all()
+        click.echo("Semua tabel database KOMPASKARIER berhasil dibuat.")
+
+    @app.cli.command("seed-db")
+    @click.option("--without-demo-users", is_flag=True, help="Lewati pembuatan akun uji admin/student.")
+    def seed_db_command(without_demo_users):
+        """Seed master data kompetensi, mata kuliah, asesmen, karier, dan sumber belajar."""
+        from database.seed import seed_all
+        summary = seed_all(include_demo_users=not without_demo_users)
+        click.echo(f"Data master berhasil di-seed: {summary}")
 
     @app.get("/")
     def index():

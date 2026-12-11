@@ -41,32 +41,42 @@ pip install -r requirements.txt
 Salin `.env.example` menjadi `.env`, lalu ubah `DATABASE_URL`, `SECRET_KEY`,
 dan password database sesuai perangkat sendiri. Jangan membagikan file `.env`.
 
-## 3. Buat tabel database
+## 3. Buat tabel database & seed data awal
+Cara A — melalui Flask CLI / Flask-Migrate (direkomendasikan):
 ```bash
 flask db init
 flask db migrate -m "initial KOMPASKARIER schema"
 flask db upgrade
+flask seed-db
+```
+
+Atau tanpa migrasi awal saat pengembangan lokal:
+```bash
+flask init-db
+flask seed-db
 ```
 
 Jika folder `migrations` sudah dibuat dan disertakan kelompok, jangan menjalankan
 `flask db init` lagi. Cukup `flask db migrate` dan `flask db upgrade`.
 
-## 4. Buat akun admin pertama
-Jalankan:
-```bash
-flask shell
-```
-Lalu:
+Cara B — impor langsung SQL dump ke MySQL / phpMyAdmin:
+Impor `database/kompaskarier.sql` (berisi 20 tabel beserta seluruh data master awal).
+
+## 4. Akun uji & admin awal
+Command `flask seed-db` (atau `database/kompaskarier.sql`) otomatis menyiapkan akun uji
+pengembangan berikut (ganti kata sandi untuk penggunaan bersama/produksi):
+- Admin: `identifier="admin"`, `password="AdminKompas2026!"`
+- Mahasiswa uji: `identifier="TEST-KOMPAS-001"`, `password="UjiKompas2026!"`
+
+Jika ingin membuat akun admin tambahan secara manual lewat `flask shell`:
 ```python
 from app.extensions import db
 from app.models import User
-u = User(identifier="admin", email="admin@kompaskarier.local", role="ADMIN")
+u = User(identifier="admin2", email="admin2@kompaskarier.local", role="ADMIN")
 u.set_password("GantiPasswordKuat123!")
 db.session.add(u)
 db.session.commit()
 ```
-Ganti identifier, email, dan password dengan milik tim. Jangan gunakan password contoh
-untuk penggunaan bersama/produksi.
 
 ## 5. Jalankan backend
 ```bash
@@ -86,13 +96,14 @@ pytest -q
 - `GET/PUT /api/student/profile`
 - `GET /api/student/courses`
 - `GET/POST /api/student/academic-records`
+- `PUT/DELETE /api/student/academic-records/<record_id>`
 - `GET /api/student/assessment/questions`
 - `POST /api/student/assessment/submit`
 - `GET /api/student/recommendations`
 - `POST /api/student/career-selection`
 - `GET /api/student/skill-gap`
-- Admin: `POST /api/admin/users`, `/competencies`, `/careers`,
-  `/career-matrix`, `/assessment-questions`, `/learning-resources`, `/courses`, `/course-mappings`
+- Admin: `GET/POST /api/admin/competencies`, `/careers`, `/career-matrix`,
+  `/assessment-questions`, `/learning-resources`, `/courses`, `/course-mappings`, serta `POST /api/admin/users`
 
 ## Contoh payload asesmen
 ```json
@@ -105,18 +116,16 @@ pytest -q
 ```
 Payload wajib berisi semua pertanyaan aktif yang dikembalikan endpoint questions.
 
-## Penting: data master harus diisi dahulu
-Sebelum fitur rekomendasi bisa menghasilkan top 3, Admin/tim harus mengisi:
-1. Kompetensi (indikator).
-2. Mata kuliah dan pemetaan course_competencies.
-3. Pertanyaan asesmen aktif untuk setiap kompetensi.
-4. Lima profesi.
-5. Matriks career_competencies: target_score dan weight untuk setiap profesi,
-   dengan total weight setiap profesi tepat 1.00.
-6. Katalog learning_resources dan resource_competencies.
+## Data Master Terintegrasi (`database/seed.py` & `database/kompaskarier.sql`)
+Data awal yang diperlukan agar fitur rekomendasi top 3 berjalan sudah disiapkan pada folder `database/`:
+1. **16 Kompetensi** (`K01`–`K16`: Hard Skill & Soft Skill).
+2. **25 Mata Kuliah** (`MK001`–`MK025`) dan **76 pemetaan** `course_competencies`.
+3. **32 Pertanyaan Asesmen** aktif (`AS-K01-01`–`AS-K16-02`, normal & reverse-scored).
+4. **5 Profesi** Sains Data beserta **40 pemetaan** `career_competencies` (total bobot tiap profesi = `1.00`).
+5. **16 Katalog** `learning_resources` dan **16 pemetaan** `resource_competencies`.
+6. **1 Konfigurasi Skor** (`80%` asesmen + `20%` akademik).
 
-Dokumen Tahap 1–4 menetapkan 20 tabel inti, tetapi nilai matriks lengkap dan
-katalog final harus divalidasi kelompok/dosen. Starter ini tidak mengarangnya.
+Nilai matriks dan katalog tetap dapat disesuaikan oleh Admin sesuai hasil validasi akhir bersama kelompok/dosen.
 
 ## Catatan pengembangan
 - Endpoint menggunakan session cookie Flask-Login. Saat menguji mutasi lewat Postman,

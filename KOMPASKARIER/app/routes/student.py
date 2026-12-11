@@ -1,3 +1,4 @@
+import math
 from datetime import datetime
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
@@ -70,9 +71,37 @@ def get_academic_records():
     p = require_student()
     if not p:
         return jsonify({"error": "Profil mahasiswa belum tersedia atau akses ditolak."}), 403
-    rows = AcademicRecord.query.filter_by(student_id=p.id).all()
-    return jsonify([{"id": r.id, "course_id": r.course_id, "semester_taken": r.semester_taken,
-                     "numeric_score": r.numeric_score} for r in rows])
+    rows = (
+        db.session.query(AcademicRecord, Course)
+        .join(Course, AcademicRecord.course_id == Course.id)
+        .filter(AcademicRecord.student_id == p.id)
+        .order_by(AcademicRecord.semester_taken, Course.name)
+        .all()
+    )
+    return jsonify([
+        {
+            "id": r.id,
+            "course_id": r.course_id,
+            "course_code": c.code,
+            "course_name": c.name,
+            "credits": c.credits,
+            "semester_taken": r.semester_taken,
+            "numeric_score": r.numeric_score,
+        }
+        for r, c in rows
+    ])
+
+def _validate_academic_payload(data, existing_record=None):
+    course_id = int(data["course_id"]) if "course_id" in data else (existing_record.course_id if existing_record else None)
+    semester = int(data["semester_taken"]) if "semester_taken" in data else (existing_record.semester_taken if existing_record else None)
+    score = float(data["numeric_score"]) if "numeric_score" in data else (existing_record.numeric_score if existing_record else None)
+    if course_id is None or semester is None or score is None:
+        raise ValueError()
+    if not math.isfinite(score) or score < 0 or score > 100 or semester < 1 or semester > 14:
+        raise ValueError()
+    if not db.session.get(Course, course_id):
+        raise ValueError()
+    return course_id, semester, score
 
 @bp.post("/academic-records")
 @login_required
@@ -82,11 +111,12 @@ def add_academic_record():
         return jsonify({"error": "Akses khusus mahasiswa."}), 403
     data = request.get_json(silent=True) or {}
     try:
-        course_id = int(data["course_id"])
-        semester = int(data["semester_taken"])
-        score = float(data["numeric_score"])
-        if score < 0 or score > 100 or semester < 1 or not Course.query.get(course_id):
-            raise ValueError()
+        course_id, semester, score = _validate_academic_payload(data)
+        duplicate = AcademicRecord.query.filter_by(
+            student_id=p.id, course_id=course_id, semester_taken=semester
+        ).first()
+        if duplicate:
+            return jsonify({"error": "Kombinasi mata kuliah dan semester sudah ada."}), 422
         row = AcademicRecord(student_id=p.id, course_id=course_id,
                              semester_taken=semester, numeric_score=score)
         db.session.add(row)
@@ -95,6 +125,64 @@ def add_academic_record():
     except Exception:
         db.session.rollback()
         return jsonify({"error": "Data tidak valid, nilai harus 0–100 dan kombinasi mata kuliah-semester tidak boleh duplikat."}), 422
+
+@bp.put("/academic-records/<int:record_id>")
+@login_required
+def update_academic_record(record_id):
+    p = require_student()
+    if not p:
+        return jsonify({"error": "Akses khusus mahasiswa."}), 403
+    row = db.session.get(AcademicRecord, record_id)
+    if not row:
+        return jsonify({"error": "Data nilai akademik tidak ditemukan."}), 404
+    if row.student_id != p.id:
+        return jsonify({"error": "Akses lintas kepemilikan data ditolak."}), 403
+    data = request.get_json(silent=True) or {}
+    try:
+        course_id, semester, score = _validate_academic_payload(data, existing_record=row)
+        duplicate = AcademicRecord.query.filter(
+            AcademicRecord.student_id == p.id,
+            AcademicRecord.course_id == course_id,
+            AcademicRecord.semester_taken == semester,
+            AcademicRecord.id != row.id,
+        ).first()
+        if duplicate:
+            return jsonify({"error": "Kombinasi mata kuliah dan semester sudah ada."}), 422
+        row.course_id = course_id
+        row.semester_taken = semester
+        row.numeric_score = score
+        db.session.commit()
+        return jsonify({
+            "message": "Nilai akademik berhasil diperbarui.",
+            "record": {
+                "id": row.id,
+                "course_id": row.course_id,
+                "semester_taken": row.semester_taken,
+                "numeric_score": row.numeric_score,
+            },
+        })
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Data tidak valid, nilai harus 0–100 dan semester valid."}), 422
+
+@bp.delete("/academic-records/<int:record_id>")
+@login_required
+def delete_academic_record(record_id):
+    p = require_student()
+    if not p:
+        return jsonify({"error": "Akses khusus mahasiswa."}), 403
+    row = db.session.get(AcademicRecord, record_id)
+    if not row:
+        return jsonify({"error": "Data nilai akademik tidak ditemukan."}), 404
+    if row.student_id != p.id:
+        return jsonify({"error": "Akses lintas kepemilikan data ditolak."}), 403
+    try:
+        db.session.delete(row)
+        db.session.commit()
+        return jsonify({"message": "Nilai akademik berhasil dihapus.", "id": record_id})
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Nilai akademik gagal dihapus."}), 500
 
 @bp.get("/assessment/questions")
 @login_required
