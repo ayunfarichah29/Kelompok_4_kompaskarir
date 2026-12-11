@@ -1,0 +1,51 @@
+from flask import Flask, jsonify
+from flask_wtf.csrf import generate_csrf
+from flask_login import current_user
+from .extensions import db, migrate, login_manager, csrf
+from .models import User
+from .routes.auth import bp as auth_bp
+from .routes.student import bp as student_bp
+from .routes.admin import bp as admin_bp
+from config import Config
+
+def create_app(config_class=Config):
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    login_manager.login_view = None
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(User, int(user_id))
+
+    # JSON API uses CSRF protection for cookie-authenticated mutations.
+    # For local Postman smoke tests only, set WTF_CSRF_ENABLED=False in a test config.
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(student_bp)
+    app.register_blueprint(admin_bp)
+
+    @app.get("/")
+    def index():
+        return jsonify({"application": "KOMPASKARIER API", "status": "running"})
+
+    @app.get("/api/csrf")
+    def csrf_token():
+        return jsonify({"csrf_token": generate_csrf()})
+
+    @app.get("/health")
+    def health():
+        try:
+            db.session.execute(db.text("SELECT 1"))
+            return jsonify({"status": "ok", "database": "connected"})
+        except Exception:
+            return jsonify({"status": "error", "database": "not_connected"}), 503
+
+    @app.errorhandler(404)
+    def not_found(_):
+        return jsonify({"error": "Endpoint tidak ditemukan."}), 404
+
+    return app
