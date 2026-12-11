@@ -1,4 +1,4 @@
-# KOMPASKARIER Backend (Starter Implementasi)
+# KOMPASKARIER Backend (Starter Implementasi).
 
 Backend awal untuk proyek KOMPASKARIER berdasarkan rancangan Tahap 1–4.
 
