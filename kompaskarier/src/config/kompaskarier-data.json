@@ -1,0 +1,64 @@
+{
+  "compositeWeights": { "academic": 0.2, "assessment": 0.8 },
+  "skills": {
+    "pemrograman": "Pemrograman",
+    "statistika": "Statistika & Matematika",
+    "machine_learning": "Machine Learning",
+    "data_engineering": "Data Engineering",
+    "visualisasi": "Visualisasi & Komunikasi",
+    "bisnis": "Pemahaman Bisnis"
+  },
+  "courses": [
+    { "id": "alpro", "name": "Algoritma & Pemrograman", "skill": "pemrograman" },
+    { "id": "statistika", "name": "Statistika & Probabilitas", "skill": "statistika" },
+    { "id": "ml", "name": "Pembelajaran Mesin", "skill": "machine_learning" },
+    { "id": "basisdata", "name": "Basis Data", "skill": "data_engineering" },
+    { "id": "visdat", "name": "Visualisasi Data", "skill": "visualisasi" },
+    { "id": "bisnis", "name": "Analitik Bisnis", "skill": "bisnis" }
+  ],
+  "questions": [
+    { "id": 1, "text": "Saya nyaman menulis kode Python atau R untuk mengolah data.", "skill": "pemrograman" },
+    { "id": 2, "text": "Saya senang membuat skrip atau program untuk mengotomatiskan pekerjaan.", "skill": "pemrograman" },
+    { "id": 3, "text": "Saya memahami uji hipotesis dan konsep statistik inferensial.", "skill": "statistika" },
+    { "id": 4, "text": "Saya menikmati memecahkan soal matematika dan logika.", "skill": "statistika" },
+    { "id": 5, "text": "Saya tertarik membangun dan mengevaluasi model machine learning.", "skill": "machine_learning" },
+    { "id": 6, "text": "Saya ingin mempelajari deep learning dan deployment model.", "skill": "machine_learning" },
+    { "id": 7, "text": "Saya mampu menulis query SQL yang kompleks.", "skill": "data_engineering" },
+    { "id": 8, "text": "Saya tertarik merancang pipeline dan infrastruktur data.", "skill": "data_engineering" },
+    { "id": 9, "text": "Saya senang membuat dashboard dan grafik yang mudah dipahami.", "skill": "visualisasi" },
+    { "id": 10, "text": "Saya percaya diri mempresentasikan temuan data kepada orang lain.", "skill": "visualisasi" },
+    { "id": 11, "text": "Saya tertarik memahami bagaimana data mendukung keputusan bisnis.", "skill": "bisnis" },
+    { "id": 12, "text": "Saya senang menerjemahkan masalah bisnis menjadi pertanyaan analitis.", "skill": "bisnis" }
+  ],
+  "professions": [
+    { "id": 1, "name": "Data Scientist", "description": "Membangun model prediktif dan menggali wawasan dari data kompleks.",
+      "targets": { "pemrograman": 80, "statistika": 85, "machine_learning": 85, "data_engineering": 60, "visualisasi": 70, "bisnis": 65 },
+      "weights": { "pemrograman": 2, "statistika": 3, "machine_learning": 3, "data_engineering": 1, "visualisasi": 1, "bisnis": 1 } },
+    { "id": 2, "name": "Data Analyst", "description": "Menganalisis data untuk menjawab pertanyaan bisnis sehari-hari.",
+      "targets": { "pemrograman": 60, "statistika": 75, "machine_learning": 45, "data_engineering": 60, "visualisasi": 85, "bisnis": 80 },
+      "weights": { "pemrograman": 1, "statistika": 2, "machine_learning": 1, "data_engineering": 1, "visualisasi": 3, "bisnis": 3 } },
+    { "id": 3, "name": "Machine Learning Engineer", "description": "Merancang, melatih, dan menerapkan model ML ke sistem produksi.",
+      "targets": { "pemrograman": 90, "statistika": 75, "machine_learning": 90, "data_engineering": 75, "visualisasi": 50, "bisnis": 45 },
+      "weights": { "pemrograman": 3, "statistika": 2, "machine_learning": 3, "data_engineering": 2, "visualisasi": 1, "bisnis": 1 } },
+    { "id": 4, "name": "Data Engineer", "description": "Membangun pipeline, gudang data, dan infrastruktur pengolahan data.",
+      "targets": { "pemrograman": 85, "statistika": 50, "machine_learning": 45, "data_engineering": 90, "visualisasi": 45, "bisnis": 50 },
+      "weights": { "pemrograman": 3, "statistika": 1, "machine_learning": 1, "data_engineering": 3, "visualisasi": 1, "bisnis": 1 } },
+    { "id": 5, "name": "Business Intelligence Analyst", "description": "Menyusun laporan dan dashboard strategis untuk manajemen.",
+      "targets": { "pemrograman": 50, "statistika": 60, "machine_learning": 35, "data_engineering": 65, "visualisasi": 90, "bisnis": 85 },
+      "weights": { "pemrograman": 1, "statistika": 1, "machine_learning": 1, "data_engineering": 2, "visualisasi": 3, "bisnis": 3 } }
+  ],
+  "activities": [
+    { "id": 1, "title": "Kursus Python untuk Data Science", "type": "Kursus", "skill": "pemrograman" },
+    { "id": 2, "title": "Tantangan 30 Hari Ngoding (LeetCode/HackerRank)", "type": "Latihan", "skill": "pemrograman" },
+    { "id": 3, "title": "Kursus Statistika Inferensial Terapan", "type": "Kursus", "skill": "statistika" },
+    { "id": 4, "title": "Asisten Praktikum Statistika", "type": "Organisasi", "skill": "statistika" },
+    { "id": 5, "title": "Kompetisi Kaggle Tingkat Pemula", "type": "Lomba", "skill": "machine_learning" },
+    { "id": 6, "title": "Sertifikasi TensorFlow Developer", "type": "Sertifikasi", "skill": "machine_learning" },
+    { "id": 7, "title": "Proyek Pipeline ETL dengan Airflow", "type": "Proyek", "skill": "data_engineering" },
+    { "id": 8, "title": "Sertifikasi Google Cloud Data Engineer", "type": "Sertifikasi", "skill": "data_engineering" },
+    { "id": 9, "title": "Proyek Dashboard Tableau / Looker Studio", "type": "Proyek", "skill": "visualisasi" },
+    { "id": 10, "title": "Lomba Data Storytelling", "type": "Lomba", "skill": "visualisasi" },
+    { "id": 11, "title": "Magang Analis Data di Startup", "type": "Magang", "skill": "bisnis" },
+    { "id": 12, "title": "Studi Kasus Analitik Bisnis (Case Competition)", "type": "Lomba", "skill": "bisnis" }
+  ]
+}
