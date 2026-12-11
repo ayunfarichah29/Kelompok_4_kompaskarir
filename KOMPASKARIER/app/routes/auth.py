@@ -9,6 +9,8 @@ def login():
     data = request.get_json(silent=True) or {}
     identifier = (data.get("identifier") or "").strip()
     password = data.get("password") or ""
+    if not identifier or not password:
+        return jsonify({"error": "Identifier dan kata sandi wajib diisi."}), 422
     user = User.query.filter_by(identifier=identifier).first()
     if not user or not user.is_active or not user.check_password(password):
         return jsonify({"error": "Identitas atau kata sandi tidak sesuai."}), 401

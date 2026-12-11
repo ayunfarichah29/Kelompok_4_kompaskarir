@@ -2,6 +2,7 @@ import math
 from datetime import datetime
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
+from sqlalchemy.exc import IntegrityError
 from ..extensions import db
 from ..models import (StudentProfile, Course, AcademicRecord, AssessmentSession,
     AssessmentQuestion, AssessmentResponse, ScoringConfiguration, CompetencyProfile,
@@ -49,18 +50,28 @@ def profile():
         semester = int(data["semester"])
         if semester < 1:
             raise ValueError()
+        nim = data["nim"].strip()
+        duplicate = StudentProfile.query.filter(
+            StudentProfile.nim == nim,
+            StudentProfile.user_id != current_user.id,
+        ).first()
+        if duplicate:
+            return jsonify({"error": "NIM sudah digunakan oleh mahasiswa lain."}), 409
         if not p:
-            p = StudentProfile(user_id=current_user.id, nim=data["nim"].strip(),
+            p = StudentProfile(user_id=current_user.id, nim=nim,
                 full_name=data["full_name"].strip(), study_program=data["study_program"].strip(),
                 semester=semester)
             db.session.add(p)
         else:
-            p.nim = data["nim"].strip()
+            p.nim = nim
             p.full_name = data["full_name"].strip()
             p.study_program = data["study_program"].strip()
             p.semester = semester
         db.session.commit()
         return jsonify({"message": "Profil tersimpan."})
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "NIM sudah digunakan oleh mahasiswa lain."}), 409
     except Exception as exc:
         db.session.rollback()
         return jsonify({"error": "Profil gagal disimpan. Pastikan NIM tidak duplikat dan semester valid."}), 422
@@ -324,7 +335,7 @@ def recommendations():
     rows = RecommendationItem.query.filter_by(run_id=run.id).order_by(RecommendationItem.rank).all()
     output = []
     for row in rows:
-        career = Career.query.get(row.career_id)
+        career = db.session.get(Career, row.career_id)
         output.append({"item_id": row.id, "career": career.name, "rank": row.rank,
                        "match_score": row.match_score, "explanation": row.explanation_json})
     return jsonify({"run_id": run.id, "recommendations": output})
@@ -338,9 +349,9 @@ def select_career():
     data = request.get_json(silent=True) or {}
     try:
         item_id = int(data["recommendation_item_id"])
-        item = RecommendationItem.query.get(item_id)
-        run = RecommendationRun.query.get(item.run_id) if item else None
-        profile = CompetencyProfile.query.get(run.profile_id) if run else None
+        item = db.session.get(RecommendationItem, item_id)
+        run = db.session.get(RecommendationRun, item.run_id) if item else None
+        profile = db.session.get(CompetencyProfile, run.profile_id) if run else None
         if not item or not run or not profile or profile.student_id != p.id or not run.is_latest:
             return jsonify({"error": "Pilihan harus berasal dari tiga rekomendasi aktif milik akun ini."}), 403
         selection = CareerSelection(student_id=p.id, run_id=run.id, item_id=item.id)
@@ -374,7 +385,7 @@ def skill_gap():
     output = []
     resources = {}
     for gap in gaps:
-        comp = Competency.query.get(gap.competency_id)
+        comp = db.session.get(Competency, gap.competency_id)
         output.append({"competency": comp.name, "current_score": gap.current_score,
                        "target_score": gap.target_score, "gap_value": gap.gap_value,
                        "priority_score": gap.priority_score, "status": gap.status})

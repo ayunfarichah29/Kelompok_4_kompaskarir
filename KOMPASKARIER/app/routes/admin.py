@@ -114,7 +114,7 @@ def set_career_matrix_item():
         target, weight = float(data["target_score"]), float(data["weight"])
         if not 0 <= target <= 100 or not 0 < weight <= 1:
             raise ValueError()
-        row = CareerCompetency.query.get((career_id, competency_id))
+        row = db.session.get(CareerCompetency, (career_id, competency_id))
         if row:
             row.target_score, row.weight = target, weight
         else:
