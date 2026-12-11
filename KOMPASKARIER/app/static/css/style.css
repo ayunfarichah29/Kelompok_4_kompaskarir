@@ -1,0 +1,270 @@
+:root {
+  --kk-navy: #0f172a;
+  --kk-navy-light: #1e293b;
+  --kk-primary: #2563eb;
+  --kk-primary-dark: #1d4ed8;
+  --kk-success: #16a34a;
+  --kk-warning: #d97706;
+  --kk-danger: #dc2626;
+  --kk-bg: #f1f5f9;
+  --kk-border: #e2e8f0;
+  --kk-text: #0f172a;
+  --kk-muted: #64748b;
+}
+
+body.bg-app {
+  background-color: var(--kk-bg);
+  color: var(--kk-text);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Layout Shell */
+.app-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: var(--kk-navy);
+  color: #fff;
+  padding: 1.25rem 1rem;
+}
+
+.app-sidebar-mobile {
+  background: var(--kk-navy) !important;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0.5rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 1rem;
+}
+
+.brand-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--kk-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  color: #fff;
+}
+
+.brand-title {
+  font-weight: 700;
+  font-size: 0.98rem;
+  letter-spacing: 0.03em;
+}
+
+.brand-sub {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.sidebar-link.active {
+  background: var(--kk-primary);
+  color: #fff;
+}
+
+.sidebar-footer {
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-topbar {
+  background: #fff;
+  border-bottom: 1px solid var(--kk-border);
+  padding: 0.85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.topbar-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--kk-navy);
+}
+
+.role-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kk-navy-light);
+}
+
+.app-content {
+  padding: 1.5rem;
+  max-width: 1200px;
+  width: 100%;
+}
+
+/* Cards & Components */
+.card-kk {
+  background: #fff;
+  border: 1px solid var(--kk-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.stat-card {
+  border-left: 4px solid var(--kk-primary);
+}
+
+.stat-card.stat-success {
+  border-left-color: var(--kk-success);
+}
+
+.stat-card.stat-warning {
+  border-left-color: var(--kk-warning);
+}
+
+/* Likert Scale Selector */
+.likert-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.likert-btn {
+  border: 1px solid var(--kk-border);
+  background: #fff;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.35rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--kk-text);
+}
+
+.likert-btn:hover {
+  border-color: var(--kk-primary);
+  background: #eff6ff;
+}
+
+.likert-btn.selected {
+  background: var(--kk-primary);
+  border-color: var(--kk-primary);
+  color: #fff;
+}
+
+.likert-label-sub {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* Top 3 Recommendation Cards */
+.rec-card {
+  border: 2px solid var(--kk-border);
+  border-radius: 0.85rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rec-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.rec-card.rec-rank-1 {
+  border-color: var(--kk-success);
+}
+
+.rec-card.rec-rank-2 {
+  border-color: var(--kk-primary);
+}
+
+.rec-card.rec-rank-3 {
+  border-color: #6366f1;
+}
+
+.match-score-display {
+  font-size: 2.15rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* Skill Gap Status */
+.badge-needs {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.badge-meets {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+/* Login Page */
+.login-shell {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 1rem;
+  border: none;
+}
+
+@media (max-width: 575.98px) {
+  .app-content {
+    padding: 1rem;
+  }
+  .likert-options {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+  .likert-label-sub {
+    display: none;
+  }
+}

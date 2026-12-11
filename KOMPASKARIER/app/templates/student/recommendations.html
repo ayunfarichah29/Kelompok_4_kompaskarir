@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}3 Rekomendasi Profesi{% endblock %}
+{% block page_heading %}3 Rekomendasi Profesi Paling Cocok (Akumulasi Komposit 80:20 vs Target &amp; Bobot){% endblock %}
+
+{% block sidebar_nav %}{% include "student/_sidebar.html" %}{% endblock %}
+{% block sidebar_nav_mobile %}{% include "student/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div id="recommendationsAlert"></div>
+
+<div class="alert alert-warning border-0 shadow-sm mb-4" id="compositeBanner">
+  <div class="fw-bold small mb-1"><i class="bi bi-calculator me-1"></i> Ringkasan Skor Komposit Anda (80% Asesmen + 20% Akademik)</div>
+  <div class="small" id="compositeSummaryText">Memuat skor komposit...</div>
+</div>
+
+<div class="row g-4" id="recommendationsGrid">
+  <div class="col-12">
+    <div class="card card-kk p-4 text-center text-muted">Memuat 3 rekomendasi profesi...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/student_recommendations.js') }}"></script>
+{% endblock %}

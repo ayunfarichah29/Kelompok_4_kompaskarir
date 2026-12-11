@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Masuk ke Sistem{% endblock %}
+
+{% block shell %}
+<div class="login-shell">
+  <div class="card login-card shadow-lg">
+    <div class="card-body p-4 p-sm-5">
+      <div class="text-center mb-4">
+        <div class="brand-badge mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.5rem;">
+          <i class="bi bi-compass-fill"></i>
+        </div>
+        <h1 class="h4 fw-bold mb-1">KOMPASKARIER</h1>
+        <p class="text-muted small mb-0">
+          Sistem Rekomendasi Karier Mahasiswa Sains Data
+        </p>
+      </div>
+
+      <div id="loginAlert"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="mb-3">
+          <label for="identifier" class="form-label fw-semibold small">
+            NIM / Username / Identitas Pengguna
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            id="identifier"
+            name="identifier"
+            placeholder="Contoh: 2306010012 atau admin"
+            autocomplete="username"
+            required
+          >
+        </div>
+
+        <div class="mb-4">
+          <label for="password" class="form-label fw-semibold small">Kata Sandi</label>
+          <div class="input-group">
+            <input
+              type="password"
+              class="form-control"
+              id="password"
+              name="password"
+              placeholder="Masukkan kata sandi"
+              autocomplete="current-password"
+              required
+            >
+            <button class="btn btn-outline-secondary" type="button" id="togglePassword" title="Tampilkan kata sandi">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" id="loginSubmitBtn">
+          <i class="bi bi-box-arrow-in-right me-1"></i> MASUK KE SISTEM
+        </button>
+      </form>
+
+      <div class="alert alert-light border mt-4 mb-0 py-2 px-3 small text-muted text-center">
+        Catatan: Pendaftaran mandiri dinonaktifkan.<br>
+        Akun STUDENT &amp; ADMIN dibuat dan dikelola oleh Admin Prodi.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/login.js') }}"></script>
+{% endblock %}

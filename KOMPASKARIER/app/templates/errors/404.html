@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Halaman Tidak Ditemukan (404){% endblock %}
+
+{% block shell %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center p-3">
+  <div class="card shadow-sm border-0 text-center p-4" style="max-width: 460px;">
+    <div class="text-warning fs-1 mb-2"><i class="bi bi-exclamation-triangle-fill"></i></div>
+    <h2 class="h4 fw-bold">Halaman Tidak Ditemukan (404)</h2>
+    <p class="text-muted mb-4">
+      Rute atau halaman yang Anda tuju tidak tersedia.
+    </p>
+    <a href="{{ url_for('web.index') }}" class="btn btn-primary">Kembali ke Beranda</a>
+  </div>
+</div>
+{% endblock %}
