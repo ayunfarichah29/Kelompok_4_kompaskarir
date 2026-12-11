@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+{% block title %}Panel Master Admin{% endblock %}
+{% block page_heading %}Panel Admin: Kelola Master Data, Target Minimum &amp; Bobot Indikator{% endblock %}
+
+{% block sidebar_nav %}{% include "admin/_sidebar.html" %}{% endblock %}
+{% block sidebar_nav_mobile %}{% include "admin/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div id="adminAlert"></div>
+
+<!-- Top Quick Tabs (Mobile & Desktop friendly) -->
+<ul class="nav nav-pills mb-4 gap-2" id="adminTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#pane-careers" type="button" role="tab">Master 5 Profesi &amp; Matriks</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-users" type="button" role="tab">Manajemen Akun</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-courses" type="button" role="tab">Mata Kuliah &amp; Pemetaan</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-questions" type="button" role="tab">Instrumen Asesmen</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-resources" type="button" role="tab">Katalog Kegiatan</button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <!-- TAB 1: MASTER 5 PROFESI, KOMPETENSI, TARGET & BOBOT -->
+  <div class="tab-pane fade show active" id="pane-careers" role="tabpanel">
+    <div class="row g-4 mb-4">
+      <div class="col-12 col-lg-6">
+        <div class="card card-kk h-100">
+          <div class="card-header bg-white py-3">
+            <h2 class="h6 fw-bold mb-0">Tambah Indikator Kompetensi</h2>
+          </div>
+          <div class="card-body">
+            <form id="competencyForm" class="row g-2">
+              <div class="col-4">
+                <input type="text" class="form-control form-control-sm" id="compCode" placeholder="Kode (COMP_PY)" required>
+              </div>
+              <div class="col-5">
+                <input type="text" class="form-control form-control-sm" id="compName" placeholder="Nama Kompetensi" required>
+              </div>
+              <div class="col-3">
+                <select class="form-select form-select-sm" id="compCategory">
+                  <option value="HARD_SKILL">HARD_SKILL</option>
+                  <option value="SOFT_SKILL">SOFT_SKILL</option>
+                </select>
+              </div>
+              <div class="col-9">
+                <input type="text" class="form-control form-control-sm" id="compDesc" placeholder="Deskripsi singkat (opsional)">
+              </div>
+              <div class="col-3">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Tambah</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="card card-kk h-100">
+          <div class="card-header bg-white py-3">
+            <h2 class="h6 fw-bold mb-0">Tambah Profesi Sains Data</h2>
+          </div>
+          <div class="card-body">
+            <form id="careerForm" class="row g-2">
+              <div class="col-5">
+                <input type="text" class="form-control form-control-sm" id="careerName" placeholder="Nama Profesi (Data Analyst)" required>
+              </div>
+              <div class="col-4">
+                <input type="text" class="form-control form-control-sm" id="careerDesc" placeholder="Deskripsi singkat">
+              </div>
+              <div class="col-3">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Tambah</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Matrix Configurator (Gambar 4.7) -->
+    <div class="card card-kk">
+      <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 fw-bold mb-0">Konfigurasi Indikator Kompetensi, Target Skor Minimum &amp; Bobot</h2>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="addMatrixRowBtn">
+          <i class="bi bi-plus-lg me-1"></i> Tambah Baris Indikator
+        </button>
+      </div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2 mb-3" id="careerSelectorBar">
+          <span class="text-muted small">Memuat daftar profesi...</span>
+        </div>
+
+        <div class="table-responsive mb-3">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Indikator Kompetensi</th>
+                <th style="width: 180px;">Target Skor Min (0–100)</th>
+                <th style="width: 180px;">Bobot (0.01–1.00)</th>
+                <th class="text-end" style="width: 80px;">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="matrixTableBody">
+              <tr><td colspan="4" class="text-center text-muted py-4">Pilih profesi di atas untuk mengatur matriksnya.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="weightValidationBanner" class="alert alert-secondary py-2 px-3 small fw-semibold mb-3">
+          Validasi Sistem: Pilih profesi untuk melihat total bobot indikator.
+        </div>
+
+        <div class="text-end">
+          <button type="button" class="btn btn-primary fw-semibold" id="saveMatrixBtn" disabled>
+            <i class="bi bi-check2-square me-1"></i> Simpan Matriks Profesi
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: MANAJEMEN AKUN -->
+  <div class="tab-pane fade" id="pane-users" role="tabpanel">
+    <div class="card card-kk mb-4">
+      <div class="card-header bg-white py-3">
+        <h2 class="h6 fw-bold mb-0">Buat Akun Pengguna Baru (STUDENT / ADMIN)</h2>
+      </div>
+      <div class="card-body">
+        <form id="userForm" class="row g-3">
+          <div class="col-12 col-md-3">
+            <label class="form-label small fw-semibold">Identifier / NIM</label>
+            <input type="text" class="form-control" id="userIdentifier" placeholder="2306010012" required>
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label small fw-semibold">Email</label>
+            <input type="email" class="form-control" id="userEmail" placeholder="mhs@uingusdur.ac.id" required>
+          </div>
+          <div class="col-12 col-md-2">
+            <label class="form-label small fw-semibold">Peran</label>
+            <select class="form-select" id="userRole">
+              <option value="STUDENT">STUDENT</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-2">
+            <label class="form-label small fw-semibold">Kata Sandi</label>
+            <input type="password" class="form-control" id="userPassword" required>
+          </div>
+          <div class="col-12 col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100 fw-semibold">Buat Akun</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card card-kk">
+      <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0">Daftar Akun Terdaftar</h2></div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Identifier</th>
+                <th>Email</th>
+                <th>Peran</th>
+                <th>Status</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: MATA KULIAH & PEMETAAN -->
+  <div class="tab-pane fade" id="pane-courses" role="tabpanel">
+    <div class="row g-4">
+      <div class="col-12 col-lg-5">
+        <div class="card card-kk mb-4">
+          <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0">Tambah Mata Kuliah</h2></div>
+          <div class="card-body">
+            <form id="courseForm" class="row g-2">
+              <div class="col-4">
+                <input type="text" class="form-control" id="courseCode" placeholder="SD102" required>
+              </div>
+              <div class="col-5">
+                <input type="text" class="form-control" id="courseName" placeholder="Pemrograman Python" required>
+              </div>
+              <div class="col-3">
+                <input type="number" class="form-control" id="courseCredits" min="1" value="3" required>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-primary btn-sm">Simpan Mata Kuliah</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card card-kk">
+          <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0">Pemetaan Mata Kuliah ke Kompetensi</h2></div>
+          <div class="card-body">
+            <form id="courseMappingForm" class="row g-2">
+              <div class="col-12">
+                <select class="form-select" id="mapCourseId" required></select>
+              </div>
+              <div class="col-8">
+                <select class="form-select" id="mapCompId" required></select>
+              </div>
+              <div class="col-4">
+                <input type="number" class="form-control" id="mapWeight" min="0.05" max="1" step="0.05" value="1.0" required>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-success btn-sm">Simpan Pemetaan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="card card-kk">
+          <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0">Daftar Pemetaan Mata Kuliah &amp; Kompetensi</h2></div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Mata Kuliah</th>
+                    <th>Kompetensi</th>
+                    <th class="text-end">Bobot Relevansi (&alpha;)</th>
+                  </tr>
+                </thead>
+                <tbody id="mappingsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: INSTRUMEN ASESMEN -->
+  <div class="tab-pane fade" id="pane-questions" role="tabpanel">
+    <div class="card card-kk mb-4">
+      <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0">Tambah Pernyataan Asesmen Likert</h2></div>
+      <div class="card-body">
+        <form id="questionForm" class="row g-3">
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold">Kompetensi</label>
+            <select class="form-select" id="qCompId" required></select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">Kode Pernyataan</label>
+            <input type="text" class="form-control" id="qCode" placeholder="Q01" required>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold">Versi</label>
+            <input type="number" class="form-control" id="qVersion" min="1" value="1" required>
+          </div>
+          <div class="col-12 col-md-3 d-flex align-items-end">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="qReverse">
+              <label class="form-check-label small" for="qReverse">Reverse-scored (6 &minus; r)</label>
+            </div>
+          </div>
+          <div class="col-12 col-md-10">
+            <input type="text" class="form-control" id="qStatement" placeholder="Pernyataan kompetensi..." required>
+          </div>
+          <div class="col-12 col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card card-kk">
+      <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0">Daftar Pernyataan Asesmen</h2></div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Kode</th>
+                <th>Kompetensi</th>
+                <th>Pernyataan</th>
+                <th>Tipe</th>
+                <th>Status</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="questionsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: KATALOG KEGIATAN PENGEMBANGAN -->
+  <div class="tab-pane fade" id="pane-resources" role="tabpanel">
+    <div class="card card-kk mb-4">
+      <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0">Tambah Kegiatan Pengembangan</h2></div>
+      <div class="card-body">
+        <form id="resourceForm" class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold">Judul Kegiatan</label>
+            <input type="text" class="form-control" id="resTitle" placeholder="Pelatihan Data Manipulation dengan Python" required>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">Jenis Kegiatan</label>
+            <input type="text" class="form-control" id="resType" placeholder="Pelatihan / Proyek / Kursus">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">Penyelenggara</label>
+            <input type="text" class="form-control" id="resProvider" placeholder="Dicoding / Coursera">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold">URL Tautan</label>
+            <input type="url" class="form-control" id="resUrl" placeholder="https://...">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold">Deskripsi</label>
+            <input type="text" class="form-control" id="resDesc" placeholder="Deskripsi singkat kegiatan">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Kompetensi Terkait</label>
+            <div id="resCompCheckboxes" class="d-flex flex-wrap gap-3"></div>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary fw-semibold">Simpan Kegiatan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card card-kk">
+      <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0">Daftar Katalog Kegiatan</h2></div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Judul Kegiatan</th>
+                <th>Jenis &amp; Penyelenggara</th>
+                <th>Kompetensi Terkait</th>
+                <th>Status</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="resourcesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
+{% endblock %}

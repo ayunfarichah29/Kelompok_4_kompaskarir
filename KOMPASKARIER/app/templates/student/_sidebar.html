@@ -1,0 +1,20 @@
+<a href="{{ url_for('web.student_dashboard') }}" class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}">
+  <i class="bi bi-speedometer2"></i>
+  <span>Dashboard</span>
+</a>
+<a href="{{ url_for('web.student_academic') }}" class="sidebar-link {% if active_page == 'academic' %}active{% endif %}">
+  <i class="bi bi-person-vcard"></i>
+  <span>Profil &amp; Nilai (20%)</span>
+</a>
+<a href="{{ url_for('web.student_assessment') }}" class="sidebar-link {% if active_page == 'assessment' %}active{% endif %}">
+  <i class="bi bi-ui-checks"></i>
+  <span>Asesmen Likert (80%)</span>
+</a>
+<a href="{{ url_for('web.student_recommendations') }}" class="sidebar-link {% if active_page == 'recommendations' %}active{% endif %}">
+  <i class="bi bi-award"></i>
+  <span>3 Rekomendasi Profesi</span>
+</a>
+<a href="{{ url_for('web.student_skill_gap') }}" class="sidebar-link {% if active_page == 'skill_gap' %}active{% endif %}">
+  <i class="bi bi-graph-up-arrow"></i>
+  <span>Skill Gap &amp; Kegiatan</span>
+</a>
