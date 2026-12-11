@@ -1,16 +1,22 @@
 import math
-from datetime import datetime
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 from ..extensions import db
-from ..models import (StudentProfile, Course, AcademicRecord, AssessmentSession,
-    AssessmentQuestion, AssessmentResponse, ScoringConfiguration, CompetencyProfile,
-    CompetencyScore, Competency, CourseCompetency, Career, CareerCompetency,
+from ..models import (StudentProfile, Course, AcademicRecord, CompetencyScore,
+    AssessmentQuestion, Competency, Career, CareerCompetency,
     RecommendationRun, RecommendationItem, CareerSelection, SkillGapResult,
-    LearningResource, ResourceCompetency)
-from ..services.scoring import normalize_likert, calculate_composite, weighted_academic_scores, DomainError
-from ..services.recommendation import rank_careers
+    LearningResource, ResourceCompetency, CompetencyProfile)
+from ..services.scoring import (
+    DomainError,
+    generate_composite_profile,
+    get_academic_readiness,
+    get_active_competency_profile,
+    get_assessment_draft,
+    get_competency_history,
+    recalculate_composite_profile,
+    save_assessment_draft,
+)
 from ..services.skill_gap import calculate_skill_gaps
 
 bp = Blueprint("student", __name__, url_prefix="/api/student")
@@ -200,126 +206,134 @@ def delete_academic_record(record_id):
 def assessment_questions():
     if current_user.role != "STUDENT":
         return jsonify({"error": "Akses khusus mahasiswa."}), 403
-    rows = AssessmentQuestion.query.filter_by(is_active=True).all()
-    return jsonify([{"id": q.id, "competency_id": q.competency_id, "question_code": q.question_code,
-                     "statement": q.statement} for q in rows])
+    rows = (
+        db.session.query(AssessmentQuestion, Competency)
+        .join(Competency, AssessmentQuestion.competency_id == Competency.id)
+        .filter(AssessmentQuestion.is_active == True)
+        .order_by(AssessmentQuestion.question_code)
+        .all()
+    )
+    return jsonify([
+        {
+            "id": q.id,
+            "competency_id": q.competency_id,
+            "competency_code": c.code,
+            "competency_name": c.name,
+            "competency_category": c.category,
+            "question_code": q.question_code,
+            "version_no": q.version_no,
+            "statement": q.statement,
+        }
+        for q, c in rows
+    ])
+
+@bp.get("/assessment/status")
+@login_required
+def assessment_status():
+    if current_user.role != "STUDENT":
+        return jsonify({"error": "Akses khusus mahasiswa."}), 403
+    p = student_profile()
+    if not p:
+        return jsonify({
+            "has_profile": False,
+            "academic_readiness": None,
+            "draft": None,
+            "has_active_competency_profile": False,
+        })
+    active_profile = get_active_competency_profile(p.id)
+    return jsonify({
+        "has_profile": True,
+        "academic_readiness": get_academic_readiness(p.id),
+        "draft": get_assessment_draft(p.id),
+        "has_active_competency_profile": active_profile["profile"] is not None,
+    })
+
+@bp.route("/assessment/draft", methods=["GET", "PUT", "POST"])
+@login_required
+def assessment_draft():
+    if current_user.role != "STUDENT":
+        return jsonify({"error": "Akses khusus mahasiswa."}), 403
+    p = student_profile()
+    if not p:
+        return jsonify({"error": "Lengkapi profil mahasiswa terlebih dahulu."}), 422
+    if request.method == "GET":
+        return jsonify(get_assessment_draft(p.id))
+    data = request.get_json(silent=True) or {}
+    if "answers" not in data:
+        return jsonify({"error": "Daftar jawaban (answers) wajib disertakan."}), 422
+    try:
+        draft = save_assessment_draft(p.id, data["answers"])
+        return jsonify({"message": "Draft asesmen tersimpan.", **draft})
+    except DomainError as exc:
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), 422
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Draft asesmen gagal disimpan."}), 500
 
 @bp.post("/assessment/submit")
 @login_required
 def submit_assessment():
-    p = require_student()
+    if current_user.role != "STUDENT":
+        return jsonify({"error": "Akses khusus mahasiswa."}), 403
+    p = student_profile()
     if not p:
         return jsonify({"error": "Lengkapi profil mahasiswa terlebih dahulu."}), 422
     data = request.get_json(silent=True) or {}
+    use_draft = bool(data.get("use_draft", False))
     answers = data.get("answers")
-    if not isinstance(answers, list) or not answers:
+    if not use_draft and (not isinstance(answers, list) or not answers):
         return jsonify({"error": "Jawaban asesmen wajib dikirim."}), 422
     try:
-        # Academic input is required before final submission.
-        if AcademicRecord.query.filter_by(student_id=p.id).count() == 0:
-            return jsonify({"error": "Input nilai akademik terlebih dahulu."}), 422
-        questions = {q.id: q for q in AssessmentQuestion.query.filter_by(is_active=True).all()}
-        answer_map = {}
-        for item in answers:
-            qid, score = int(item["question_id"]), int(item["score"])
-            if qid not in questions or score < 1 or score > 5:
-                raise DomainError("Ada pertanyaan atau skor yang tidak valid.")
-            answer_map[qid] = score
-        if set(answer_map) != set(questions):
-            raise DomainError("Semua pertanyaan asesmen aktif wajib dijawab.")
-
-        session_no = (db.session.query(db.func.max(AssessmentSession.session_number))
-                      .filter_by(student_id=p.id).scalar() or 0) + 1
-        session = AssessmentSession(student_id=p.id, session_number=session_no,
-                                    status="SUBMITTED", submitted_at=datetime.utcnow())
-        db.session.add(session)
-        db.session.flush()
-        by_comp = {}
-        for qid, raw in answer_map.items():
-            q = questions[qid]
-            adjusted = 6 - raw if q.is_reverse_scored else raw
-            db.session.add(AssessmentResponse(session_id=session.id, question_id=qid,
-                raw_score=raw, adjusted_score=adjusted))
-            by_comp.setdefault(q.competency_id, []).append((raw, q.is_reverse_scored))
-
-        active_competencies = Competency.query.all()
-        likert_scores = {}
-        for comp in active_competencies:
-            items = by_comp.get(comp.id, [])
-            if not items:
-                raise DomainError(f"Kompetensi {comp.name} belum memiliki pertanyaan asesmen aktif.")
-            likert_scores[comp.id] = normalize_likert([x[0] for x in items], [x[1] for x in items])
-
-        records = {}
-        for r in AcademicRecord.query.filter_by(student_id=p.id).all():
-            # latest semester record per course is used
-            if r.course_id not in records or r.semester_taken > records[r.course_id][0]:
-                records[r.course_id] = (r.semester_taken, r.numeric_score)
-        course_scores = {cid: val[1] for cid, val in records.items()}
-        mappings = {}
-        for m in CourseCompetency.query.all():
-            mappings.setdefault(m.competency_id, []).append((m.course_id, m.relevance_weight))
-        academic_scores = weighted_academic_scores(course_scores, mappings)
-
-        config = ScoringConfiguration.query.filter_by(is_active=True).order_by(ScoringConfiguration.version_no.desc()).first()
-        if not config:
-            config = ScoringConfiguration(likert_weight=.80, academic_weight=.20, version_no=1, is_active=True)
-            db.session.add(config)
-            db.session.flush()
-
-        old_profiles = CompetencyProfile.query.filter_by(student_id=p.id, is_active=True).all()
-        for old in old_profiles:
-            old.is_active = False
-        version = (db.session.query(db.func.max(CompetencyProfile.profile_version))
-                   .filter_by(student_id=p.id).scalar() or 0) + 1
-        profile = CompetencyProfile(student_id=p.id, session_id=session.id, config_id=config.id,
-                                    profile_version=version, is_active=True)
-        db.session.add(profile)
-        db.session.flush()
-        composite_scores = {}
-        for comp in active_competencies:
-            if comp.id not in academic_scores:
-                raise DomainError(f"Belum ada pemetaan nilai akademik untuk kompetensi {comp.name}.")
-            composite = calculate_composite(likert_scores[comp.id], academic_scores[comp.id],
-                                            config.likert_weight, config.academic_weight)
-            composite_scores[comp.id] = composite
-            db.session.add(CompetencyScore(profile_id=profile.id, competency_id=comp.id,
-                likert_score=likert_scores[comp.id], academic_score=academic_scores[comp.id],
-                composite_score=composite))
-
-        careers = Career.query.filter_by(is_active=True).all()
-        careers_with_matrix = []
-        for career in careers:
-            matrix = CareerCompetency.query.filter_by(career_id=career.id).all()
-            careers_with_matrix.append((career, [
-                {"competency_id": x.competency_id, "target_score": x.target_score, "weight": x.weight}
-                for x in matrix
-            ]))
-        ranked = rank_careers(composite_scores, careers_with_matrix)
-        if len(ranked) < 3:
-            raise DomainError("Data profesi aktif dan matriks kompetensinya harus cukup untuk menghasilkan tiga rekomendasi.")
-        previous_runs = (RecommendationRun.query.join(
-            CompetencyProfile, RecommendationRun.profile_id == CompetencyProfile.id
-        ).filter(CompetencyProfile.student_id == p.id, RecommendationRun.is_latest == True).all())
-        for previous_run in previous_runs:
-            previous_run.is_latest = False
-        run = RecommendationRun(profile_id=profile.id, is_latest=True)
-        db.session.add(run)
-        db.session.flush()
-        for rank, item in enumerate(ranked, start=1):
-            db.session.add(RecommendationItem(run_id=run.id, career_id=item["career"].id,
-                rank=rank, match_score=item["match_score"], explanation_json=item["explanation"]))
-        db.session.commit()
-        return jsonify({"message": "Asesmen diproses dan rekomendasi dibuat.",
-            "profile_id": profile.id, "recommendation_run_id": run.id,
-            "recommendations": [{"rank": i, "career": item["career"].name,
-                "match_score": item["match_score"]} for i, item in enumerate(ranked, start=1)]}), 201
+        result = generate_composite_profile(p.id, answers=answers, use_draft=use_draft)
+        return jsonify({"message": "Asesmen diproses dan rekomendasi dibuat.", **result}), 201
     except DomainError as exc:
         db.session.rollback()
         return jsonify({"error": str(exc)}), 422
     except Exception:
         db.session.rollback()
         return jsonify({"error": "Proses asesmen gagal. Periksa log server untuk detail teknis."}), 500
+
+@bp.get("/competency-profile")
+@login_required
+def competency_profile():
+    if current_user.role != "STUDENT":
+        return jsonify({"error": "Akses khusus mahasiswa."}), 403
+    p = student_profile()
+    if not p:
+        return jsonify({"profile": None, "scores": [], "summary": {
+            "total_competencies": 0, "overall_average": 0.0,
+            "hard_skill_average": 0.0, "soft_skill_average": 0.0,
+        }})
+    return jsonify(get_active_competency_profile(p.id))
+
+@bp.get("/competency-profile/history")
+@login_required
+def competency_profile_history():
+    if current_user.role != "STUDENT":
+        return jsonify({"error": "Akses khusus mahasiswa."}), 403
+    p = student_profile()
+    if not p:
+        return jsonify({"history": []})
+    return jsonify({"history": get_competency_history(p.id)})
+
+@bp.post("/competency-profile/recalculate")
+@login_required
+def recalculate_competency_profile():
+    if current_user.role != "STUDENT":
+        return jsonify({"error": "Akses khusus mahasiswa."}), 403
+    p = student_profile()
+    if not p:
+        return jsonify({"error": "Lengkapi profil mahasiswa terlebih dahulu."}), 422
+    try:
+        result = recalculate_composite_profile(p.id)
+        return jsonify({"message": "Profil kompetensi dan rekomendasi berhasil dihitung ulang.", **result}), 201
+    except DomainError as exc:
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), 422
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Perhitungan ulang profil kompetensi gagal."}), 500
 
 @bp.get("/recommendations")
 @login_required
