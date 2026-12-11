@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Profil &amp; Input Manual Nilai Akademik{% endblock %}
+{% block page_heading %}Profil Mahasiswa &amp; Input Manual Nilai Akademik (Bobot 20%){% endblock %}
+
+{% block sidebar_nav %}{% include "student/_sidebar.html" %}{% endblock %}
+{% block sidebar_nav_mobile %}{% include "student/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="card card-kk mb-4">
+  <div class="card-header bg-white py-3">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-person-badge me-1 text-primary"></i> Biodata Mahasiswa</h2>
+  </div>
+  <div class="card-body">
+    <div id="profileAlert"></div>
+    <form id="profileForm" class="row g-3">
+      <div class="col-12 col-md-6">
+        <label for="fullName" class="form-label small fw-semibold">Nama Lengkap</label>
+        <input type="text" class="form-control" id="fullName" placeholder="Contoh: Aulia Rahman" required>
+      </div>
+      <div class="col-12 col-md-6">
+        <label for="nim" class="form-label small fw-semibold">NIM</label>
+        <input type="text" class="form-control" id="nim" placeholder="Contoh: 2306010012" required>
+      </div>
+      <div class="col-12 col-md-8">
+        <label for="studyProgram" class="form-label small fw-semibold">Program Studi</label>
+        <input type="text" class="form-control" id="studyProgram" value="Sains Data" required>
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="semester" class="form-label small fw-semibold">Semester Aktif</label>
+        <input type="number" class="form-control" id="semester" min="1" max="14" value="5" required>
+      </div>
+      <div class="col-12">
+        <button type="submit" class="btn btn-dark fw-semibold" id="saveProfileBtn">
+          <i class="bi bi-save me-1"></i> Simpan Pembaruan Profil
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card card-kk">
+  <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-journal-check me-1 text-success"></i> Input Manual Nilai Mata Kuliah Relevan (Skala 0–100)</h2>
+    <span class="badge text-bg-light border" id="academicCountBadge">0 Mata Kuliah Tersimpan</span>
+  </div>
+  <div class="card-body">
+    <div id="academicAlert"></div>
+    <form id="academicForm" class="row g-2 align-items-end mb-4">
+      <div class="col-12 col-md-5">
+        <label for="courseSelect" class="form-label small fw-semibold">Pilih Mata Kuliah</label>
+        <select class="form-select" id="courseSelect" required>
+          <option value="">Memuat daftar mata kuliah...</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="semesterTaken" class="form-label small fw-semibold">Semester</label>
+        <input type="number" class="form-control" id="semesterTaken" min="1" max="14" value="3" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="numericScore" class="form-label small fw-semibold">Nilai (0–100)</label>
+        <input type="number" class="form-control" id="numericScore" min="0" max="100" step="0.01" placeholder="85" required>
+      </div>
+      <div class="col-12 col-md-2">
+        <button type="submit" class="btn btn-success w-100 fw-semibold" id="addAcademicBtn">
+          <i class="bi bi-plus-lg me-1"></i> Tambah
+        </button>
+      </div>
+    </form>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Kode &amp; Mata Kuliah</th>
+            <th>Semester</th>
+            <th>Nilai</th>
+            <th>Indikator Kompetensi (Bobot 20%)</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="academicTableBody">
+          <tr><td colspan="5" class="text-center text-muted py-4">Memuat data nilai...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-3 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span class="small text-success fw-semibold" id="academicNextHint"></span>
+      <a href="{{ url_for('web.student_assessment') }}" class="btn btn-primary btn-sm">
+        Lanjut ke Asesmen Likert (80%) <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/student_academic.js') }}"></script>
+{% endblock %}
