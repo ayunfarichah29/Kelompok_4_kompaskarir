@@ -1,11 +1,12 @@
 import click
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template, request
 from flask_wtf.csrf import generate_csrf
 from .extensions import db, migrate, login_manager, csrf
 from .models import User
 from .routes.auth import bp as auth_bp
 from .routes.student import bp as student_bp
 from .routes.admin import bp as admin_bp
+from .routes.web import bp as web_bp
 from config import Config
 
 def create_app(config_class=Config):
@@ -27,6 +28,7 @@ def create_app(config_class=Config):
     app.register_blueprint(auth_bp)
     app.register_blueprint(student_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(web_bp)
 
     @app.cli.command("init-db")
     def init_db_command():
@@ -42,10 +44,6 @@ def create_app(config_class=Config):
         summary = seed_all(include_demo_users=not without_demo_users)
         click.echo(f"Data master berhasil di-seed: {summary}")
 
-    @app.get("/")
-    def index():
-        return jsonify({"application": "KOMPASKARIER API", "status": "running"})
-
     @app.get("/api/csrf")
     def csrf_token():
         return jsonify({"csrf_token": generate_csrf()})
@@ -59,7 +57,13 @@ def create_app(config_class=Config):
             return jsonify({"status": "error", "database": "not_connected"}), 503
 
     @app.errorhandler(404)
-    def not_found(_):
+    def not_found(_error):
+        if not request.path.startswith("/api/"):
+            return render_template("errors/404.html"), 404
         return jsonify({"error": "Endpoint tidak ditemukan."}), 404
+
+    @app.errorhandler(403)
+    def forbidden(_):
+        return render_template("errors/403.html"), 403
 
     return app

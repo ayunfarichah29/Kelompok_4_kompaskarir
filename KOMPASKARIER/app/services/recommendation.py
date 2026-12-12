@@ -1,6 +1,7 @@
 from .scoring import DomainError
 
-def calculate_match_score(competency_scores, career_matrix):
+
+def _calculate_match_score(competency_scores, career_matrix):
     # career_matrix: list of dicts: competency_id, target_score, weight
     if not career_matrix:
         raise DomainError("Matriks kompetensi profesi belum diisi.")
@@ -25,12 +26,37 @@ def calculate_match_score(competency_scores, career_matrix):
             "weight": weight,
             "contribution": round(contribution * 100, 2),
         })
-    return round(weighted * 100, 2), explanation
+    return weighted * 100, explanation
+
+
+def calculate_match_score(competency_scores, career_matrix):
+    score, explanation = _calculate_match_score(competency_scores, career_matrix)
+    return round(score, 2), explanation
+
 
 def rank_careers(competency_scores, careers_with_matrix):
     ranked = []
     for career, matrix in careers_with_matrix:
-        score, explanation = calculate_match_score(competency_scores, matrix)
-        ranked.append({"career": career, "match_score": score, "explanation": explanation})
-    ranked.sort(key=lambda item: item["match_score"], reverse=True)
-    return ranked[:3]
+        exact_score, explanation = _calculate_match_score(competency_scores, matrix)
+        highest_weight = max(row["weight"] for row in matrix)
+        strongest_indicator_score = max(
+            competency_scores[row["competency_id"]]
+            for row in matrix
+            if row["weight"] == highest_weight
+        )
+        ranked.append({
+            "career": career,
+            "match_score": round(exact_score, 2),
+            "explanation": explanation,
+            "strongest_indicator_score": strongest_indicator_score,
+            "_rank_score": exact_score,
+        })
+    ranked.sort(key=lambda item: (
+        -item["_rank_score"],
+        -item["strongest_indicator_score"],
+        item["career"].name.casefold(),
+    ))
+    return [
+        {key: value for key, value in item.items() if key != "_rank_score"}
+        for item in ranked[:3]
+    ]
