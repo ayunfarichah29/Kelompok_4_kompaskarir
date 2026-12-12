@@ -1,2 +1,18 @@
+[project]
+name = "kelompok-4-kompaskarir"
+version = "1.0.0"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "Flask==3.0.3",
+  "Flask-SQLAlchemy==3.1.1",
+  "Flask-Migrate==4.0.7",
+  "Flask-Login==0.6.3",
+  "Flask-WTF==1.2.1",
+  "PyMySQL==1.1.1",
+  "python-dotenv==1.0.1",
+  "numpy==1.26.4",
+  "pandas==2.2.2",
+]
+
 [tool.vercel]
 entrypoint = "run.py"
