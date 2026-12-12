@@ -62,6 +62,42 @@ def test_login_rejects_empty_input(client):
     assert response.status_code == 422
 
 
+def test_student_registration_creates_account_and_profile(client, app):
+    assert client.get("/register").status_code == 200
+    response = client.post("/api/auth/register", json={
+        "nim": "2306010099",
+        "full_name": "Mahasiswa Baru",
+        "email": "new.student@example.com",
+        "study_program": "Sains Data",
+        "semester": 3,
+        "password": "PasswordBaru123!",
+        "role": "ADMIN",
+    })
+
+    assert response.status_code == 201
+    assert response.get_json()["user"]["role"] == "STUDENT"
+    assert client.get("/api/auth/me").get_json()["identifier"] == "2306010099"
+    assert client.get("/api/student/profile").get_json()["full_name"] == "Mahasiswa Baru"
+    with app.app_context():
+        assert User.query.filter_by(identifier="2306010099").count() == 1
+        assert StudentProfile.query.filter_by(nim="2306010099").count() == 1
+
+
+def test_student_registration_rejects_invalid_and_duplicate_data(client):
+    payload = {
+        "nim": "2306010099",
+        "full_name": "Mahasiswa Baru",
+        "email": "new.student@example.com",
+        "study_program": "Sains Data",
+        "semester": 3,
+        "password": "PasswordBaru123!",
+    }
+    assert client.post("/api/auth/register", json={**payload, "semester": 0}).status_code == 422
+    assert client.post("/api/auth/register", json=payload).status_code == 201
+    duplicate = client.post("/api/auth/register", json=payload)
+    assert duplicate.status_code == 409
+
+
 def test_profile_crud_and_role_access(client, users):
     student, admin = users
     assert client.get("/api/student/profile").status_code == 401

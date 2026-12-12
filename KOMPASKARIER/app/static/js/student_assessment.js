@@ -6,11 +6,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const submitBtn = document.getElementById("submitAssessmentBtn");
 
   const LIKERT_LABELS = {
-    1: "Sangat Tidak Mampu",
-    2: "Kurang Mampu",
-    3: "Cukup",
-    4: "Mampu",
-    5: "Sangat Mampu",
+    1: "Sangat Tidak Setuju",
+    2: "Tidak Setuju",
+    3: "Netral",
+    4: "Setuju",
+    5: "Sangat Setuju",
   };
 
   let questions = [];
@@ -46,24 +46,23 @@ document.addEventListener("DOMContentLoaded", async () => {
           class="likert-btn ${selected === val ? "selected" : ""}"
           data-qid="${q.id}"
           data-score="${val}"
+          aria-label="${val}: ${LIKERT_LABELS[val]}"
+          aria-pressed="${selected === val}"
+          title="${LIKERT_LABELS[val]}"
         >
-          <span>(${val}) ${selected === val ? "Terpilih" : "Pilih"}</span>
-          <span class="likert-label-sub">${LIKERT_LABELS[val]}</span>
+          ${val}
         </button>
       `).join("");
 
       return `
         <div class="card card-kk">
           <div class="card-body">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-              <div class="fw-semibold">
-                <span class="badge text-bg-primary me-1">${esc(q.question_code)}</span>
-                <span class="text-primary">[${esc(q.competency_name || "Kompetensi")}]</span>
-                ${index + 1}. ${esc(q.statement)}
-              </div>
-              <span class="badge text-bg-light border">${esc(q.category)}</span>
+            <p class="fw-semibold mb-0">
+              <span class="text-muted me-2">${index + 1}.</span>${esc(q.statement)}
+            </p>
+            <div class="likert-options mt-3" role="group" aria-label="Skala jawaban pernyataan ${index + 1}">
+              ${buttons}
             </div>
-            <div class="likert-options mt-3">${buttons}</div>
           </div>
         </div>
       `;
@@ -79,7 +78,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         group.querySelectorAll(".likert-btn").forEach((b) => {
           const val = Number(b.dataset.score);
           b.classList.toggle("selected", val === score);
-          b.querySelector("span").textContent = `(${val}) ${val === score ? "Terpilih" : "Pilih"}`;
+          b.setAttribute("aria-pressed", String(val === score));
         });
         updateProgress();
       });

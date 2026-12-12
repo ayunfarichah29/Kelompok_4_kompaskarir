@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Daftar Akun Mahasiswa{% endblock %}
+
+{% block shell %}
+<div class="login-shell">
+  <div class="card login-card shadow-lg">
+    <div class="card-body p-4 p-sm-5">
+      <div class="text-center mb-4">
+        <div class="brand-badge mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.5rem;">
+          <i class="bi bi-compass-fill"></i>
+        </div>
+        <h1 class="h4 fw-bold mb-1">Daftar Akun Mahasiswa</h1>
+        <p class="text-muted small mb-0">Buat akun KOMPASKARIER menggunakan data mahasiswa Anda.</p>
+      </div>
+
+      <div id="registerAlert"></div>
+      <form id="registerForm" novalidate>
+        <div class="mb-3">
+          <label for="registerNim" class="form-label fw-semibold small">NIM</label>
+          <input type="text" class="form-control" id="registerNim" maxlength="30" autocomplete="username" required>
+        </div>
+        <div class="mb-3">
+          <label for="registerName" class="form-label fw-semibold small">Nama Lengkap</label>
+          <input type="text" class="form-control" id="registerName" maxlength="150" autocomplete="name" required>
+        </div>
+        <div class="mb-3">
+          <label for="registerEmail" class="form-label fw-semibold small">Email</label>
+          <input type="email" class="form-control" id="registerEmail" maxlength="150" autocomplete="email" required>
+        </div>
+        <div class="mb-3">
+          <label for="registerProgram" class="form-label fw-semibold small">Program Studi</label>
+          <input type="text" class="form-control" id="registerProgram" maxlength="120" required>
+        </div>
+        <div class="mb-3">
+          <label for="registerSemester" class="form-label fw-semibold small">Semester</label>
+          <input type="number" class="form-control" id="registerSemester" min="1" max="14" step="1" required>
+        </div>
+        <div class="mb-3">
+          <label for="registerPassword" class="form-label fw-semibold small">Kata Sandi (minimal 8 karakter)</label>
+          <input type="password" class="form-control" id="registerPassword" minlength="8" maxlength="128" autocomplete="new-password" required>
+        </div>
+        <div class="mb-4">
+          <label for="registerPasswordConfirm" class="form-label fw-semibold small">Konfirmasi Kata Sandi</label>
+          <input type="password" class="form-control" id="registerPasswordConfirm" minlength="8" maxlength="128" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" id="registerSubmitBtn">
+          BUAT AKUN
+        </button>
+      </form>
+
+      <div class="text-center mt-4 small">
+        Sudah memiliki akun? <a href="{{ url_for('web.login_page') }}" class="fw-semibold">Masuk</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/register.js') }}"></script>
+{% endblock %}

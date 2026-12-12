@@ -189,13 +189,6 @@ body.bg-app {
   color: #fff;
 }
 
-.likert-label-sub {
-  display: block;
-  font-size: 0.7rem;
-  font-weight: 400;
-  opacity: 0.85;
-}
-
 /* Top 3 Recommendation Cards */
 .rec-card {
   border: 2px solid var(--kk-border);
@@ -263,8 +256,5 @@ body.bg-app {
   .likert-options {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.3rem;
-  }
-  .likert-label-sub {
-    display: none;
   }
 }

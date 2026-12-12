@@ -307,6 +307,103 @@ def competency_profile():
         }})
     return jsonify(get_active_competency_profile(p.id))
 
+@bp.get("/dashboard-summary")
+@login_required
+def dashboard_summary():
+    p = require_student()
+    if not p:
+        return jsonify({"error": "Akses khusus mahasiswa."}), 403
+
+    profile_data = get_active_competency_profile(p.id)
+    active_profile = None
+    recommendations = []
+    run = None
+    if profile_data["profile"]:
+        active_profile = {**profile_data["profile"], "scores": profile_data["scores"]}
+        run = (
+            RecommendationRun.query
+            .filter_by(profile_id=profile_data["profile"]["id"], is_latest=True)
+            .order_by(RecommendationRun.created_at.desc())
+            .first()
+        )
+    if run:
+        rows = RecommendationItem.query.filter_by(run_id=run.id).order_by(RecommendationItem.rank).all()
+        recommendations = [
+            {
+                "rank": row.rank,
+                "career": db.session.get(Career, row.career_id).name,
+                "match_score": row.match_score,
+            }
+            for row in rows
+        ]
+
+    selection = None
+    if run:
+        selection = (
+            CareerSelection.query.filter_by(student_id=p.id, run_id=run.id)
+            .order_by(CareerSelection.selected_at.desc())
+            .first()
+        )
+    selected_career = None
+    if selection:
+        item = db.session.get(RecommendationItem, selection.item_id)
+        career = db.session.get(Career, item.career_id)
+        selected_career = {
+            "career_name": career.name,
+            "needs_improvement_count": SkillGapResult.query.filter_by(
+                selection_id=selection.id,
+                status="NEEDS_IMPROVEMENT",
+            ).count(),
+            "meets_count": SkillGapResult.query.filter_by(
+                selection_id=selection.id,
+                status="MEETS",
+            ).count(),
+        }
+
+    history = get_competency_history(p.id)
+    for entry in history:
+        entry["created_at"] = entry["generated_at"]
+        entry["is_latest"] = entry["is_active"]
+        entry["top_career"] = None
+        entry["top_match_score"] = None
+        entry["selected_career"] = None
+        if not entry["recommendation_run_id"]:
+            continue
+        top_item = RecommendationItem.query.filter_by(
+            run_id=entry["recommendation_run_id"],
+            rank=1,
+        ).first()
+        if top_item:
+            top_career = db.session.get(Career, top_item.career_id)
+            entry["top_career"] = top_career.name
+            entry["top_match_score"] = top_item.match_score
+        old_selection = (
+            CareerSelection.query.filter_by(
+                student_id=p.id,
+                run_id=entry["recommendation_run_id"],
+            )
+            .order_by(CareerSelection.selected_at.desc())
+            .first()
+        )
+        if old_selection:
+            selected_item = db.session.get(RecommendationItem, old_selection.item_id)
+            selected_career_obj = db.session.get(Career, selected_item.career_id)
+            entry["selected_career"] = selected_career_obj.name
+
+    draft = get_assessment_draft(p.id)
+    return jsonify({
+        "profile": {
+            "full_name": p.full_name,
+            "nim": p.nim,
+        },
+        "academic_count": AcademicRecord.query.filter_by(student_id=p.id).count(),
+        "has_draft": draft["status"] == "DRAFT",
+        "active_profile": active_profile,
+        "recommendations": recommendations,
+        "selected_career": selected_career,
+        "history": history,
+    })
+
 @bp.get("/competency-profile/history")
 @login_required
 def competency_profile_history():
@@ -345,14 +442,54 @@ def recommendations():
            .filter(CompetencyProfile.student_id == p.id, RecommendationRun.is_latest == True)
            .order_by(RecommendationRun.created_at.desc()).first())
     if not run:
-        return jsonify({"recommendations": []})
+        return jsonify({"run_id": None, "composite_scores": [], "recommendations": []})
     rows = RecommendationItem.query.filter_by(run_id=run.id).order_by(RecommendationItem.rank).all()
+    score_rows = (
+        db.session.query(CompetencyScore, Competency)
+        .join(Competency, CompetencyScore.competency_id == Competency.id)
+        .filter(CompetencyScore.profile_id == run.profile_id)
+        .order_by(Competency.code)
+        .all()
+    )
+    selected = (
+        CareerSelection.query.filter_by(student_id=p.id, run_id=run.id)
+        .order_by(CareerSelection.selected_at.desc())
+        .first()
+    )
     output = []
     for row in rows:
         career = db.session.get(Career, row.career_id)
-        output.append({"item_id": row.id, "career": career.name, "rank": row.rank,
-                       "match_score": row.match_score, "explanation": row.explanation_json})
-    return jsonify({"run_id": run.id, "recommendations": output})
+        explanation = []
+        for item in row.explanation_json or []:
+            competency = db.session.get(Competency, item["competency_id"])
+            explanation.append({
+                **item,
+                "competency_name": competency.name,
+                "category": competency.category,
+            })
+        output.append({
+            "item_id": row.id,
+            "career": career.name,
+            "career_description": career.description,
+            "rank": row.rank,
+            "match_score": row.match_score,
+            "explanation": explanation,
+            "is_selected": bool(selected and selected.item_id == row.id),
+        })
+    composite_scores = [
+        {
+            "competency_name": competency.name,
+            "likert_score": score.likert_score,
+            "academic_score": score.academic_score,
+            "composite_score": score.composite_score,
+        }
+        for score, competency in score_rows
+    ]
+    return jsonify({
+        "run_id": run.id,
+        "composite_scores": composite_scores,
+        "recommendations": output,
+    })
 
 @bp.post("/career-selection")
 @login_required
@@ -366,7 +503,17 @@ def select_career():
         item = db.session.get(RecommendationItem, item_id)
         run = db.session.get(RecommendationRun, item.run_id) if item else None
         profile = db.session.get(CompetencyProfile, run.profile_id) if run else None
-        if not item or not run or not profile or profile.student_id != p.id or not run.is_latest:
+        career = db.session.get(Career, item.career_id) if item else None
+        if (
+            not item
+            or item.rank not in (1, 2, 3)
+            or not run
+            or not profile
+            or profile.student_id != p.id
+            or not run.is_latest
+            or not career
+            or not career.is_active
+        ):
             return jsonify({"error": "Pilihan harus berasal dari tiga rekomendasi aktif milik akun ini."}), 403
         selection = CareerSelection(student_id=p.id, run_id=run.id, item_id=item.id)
         db.session.add(selection)
@@ -382,9 +529,15 @@ def select_career():
         db.session.commit()
         return jsonify({"message": "Profesi berhasil dipilih.", "selection_id": selection.id,
                         "skill_gaps": gaps}), 201
-    except Exception:
+    except DomainError as exc:
         db.session.rollback()
-        return jsonify({"error": "Pilihan profesi gagal diproses."}), 422
+        return jsonify({"error": str(exc)}), 422
+    except (KeyError, TypeError, ValueError):
+        db.session.rollback()
+        return jsonify({"error": "ID rekomendasi tidak valid."}), 422
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Pilihan profesi gagal disimpan."}), 409
 
 @bp.get("/skill-gap")
 @login_required
@@ -392,22 +545,73 @@ def skill_gap():
     p = require_student()
     if not p:
         return jsonify({"error": "Akses khusus mahasiswa."}), 403
-    selection = CareerSelection.query.filter_by(student_id=p.id).order_by(CareerSelection.selected_at.desc()).first()
+    selection = (
+        CareerSelection.query.join(RecommendationRun, CareerSelection.run_id == RecommendationRun.id)
+        .filter(CareerSelection.student_id == p.id, RecommendationRun.is_latest.is_(True))
+        .order_by(CareerSelection.selected_at.desc())
+        .first()
+    )
     if not selection:
-        return jsonify({"skill_gaps": [], "resources": []})
-    gaps = SkillGapResult.query.filter_by(selection_id=selection.id).all()
+        return jsonify({"selected_career": None, "skill_gaps": [], "resources": []})
+    item = db.session.get(RecommendationItem, selection.item_id)
+    career = db.session.get(Career, item.career_id)
+    gaps = (
+        db.session.query(SkillGapResult, Competency)
+        .join(Competency, SkillGapResult.competency_id == Competency.id)
+        .filter(SkillGapResult.selection_id == selection.id)
+        .order_by(SkillGapResult.priority_score.desc(), Competency.code)
+        .all()
+    )
+    career_matrix = {
+        row.competency_id: row
+        for row in CareerCompetency.query.filter_by(career_id=career.id).all()
+    }
     output = []
-    resources = {}
-    for gap in gaps:
-        comp = db.session.get(Competency, gap.competency_id)
-        output.append({"competency": comp.name, "current_score": gap.current_score,
-                       "target_score": gap.target_score, "gap_value": gap.gap_value,
-                       "priority_score": gap.priority_score, "status": gap.status})
+    needing_competencies = []
+    for gap, comp in gaps:
+        matrix_row = career_matrix[gap.competency_id]
+        output.append({
+            "competency": comp.name,
+            "category": comp.category,
+            "weight": matrix_row.weight,
+            "current_score": gap.current_score,
+            "target_score": gap.target_score,
+            "gap_value": gap.gap_value,
+            "priority_score": gap.priority_score,
+            "status": gap.status,
+        })
         if gap.status == "NEEDS_IMPROVEMENT":
-            links = ResourceCompetency.query.filter_by(competency_id=gap.competency_id).all()
-            for link in links:
-                res = LearningResource.query.filter_by(id=link.resource_id, is_active=True).first()
-                if res:
-                    resources[res.id] = {"title": res.title, "description": res.description,
-                        "activity_type": res.activity_type, "provider": res.provider, "url": res.url}
-    return jsonify({"skill_gaps": output, "resources": list(resources.values())})
+            needing_competencies.append(gap.competency_id)
+
+    resources = {}
+    if needing_competencies:
+        resource_rows = (
+            db.session.query(LearningResource, Competency)
+            .join(ResourceCompetency, ResourceCompetency.resource_id == LearningResource.id)
+            .join(Competency, Competency.id == ResourceCompetency.competency_id)
+            .filter(
+                LearningResource.is_active.is_(True),
+                ResourceCompetency.competency_id.in_(needing_competencies),
+            )
+            .order_by(LearningResource.title, Competency.name)
+            .all()
+        )
+        for resource, competency in resource_rows:
+            entry = resources.setdefault(resource.id, {
+                "title": resource.title,
+                "description": resource.description,
+                "activity_type": resource.activity_type,
+                "provider": resource.provider,
+                "url": resource.url,
+                "target_competencies": [],
+            })
+            entry["target_competencies"].append(competency.name)
+
+    return jsonify({
+        "selected_career": {
+            "career_name": career.name,
+            "match_score": item.match_score,
+        },
+        "skill_gaps": output,
+        "resources": list(resources.values()),
+    })
