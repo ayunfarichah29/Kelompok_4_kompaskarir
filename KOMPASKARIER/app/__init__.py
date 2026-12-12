@@ -19,6 +19,12 @@ def create_app(config_class=Config):
     csrf.init_app(app)
     login_manager.login_view = None
 
+    if app.config.get("AUTO_INIT_DB", False):
+        with app.app_context():
+            db.create_all()
+            from database.seed import seed_all
+            seed_all(include_demo_users=True)
+
     @login_manager.user_loader
     def load_user(user_id):
         return db.session.get(User, int(user_id))

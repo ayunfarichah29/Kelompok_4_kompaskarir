@@ -6,6 +6,7 @@ load_dotenv()
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "development-only-change-this")
+    AUTO_INIT_DB = os.getenv("AUTO_INIT_DB", "0") == "1"
     database_url = os.getenv(
         "DATABASE_URL",
         "mysql+pymysql://root:@localhost:3306/kompaskarier?charset=utf8mb4",
