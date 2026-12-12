@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Mahasiswa{% endblock %}
+{% block page_heading %}Dashboard Mahasiswa{% endblock %}
+
+{% block sidebar_nav %}{% include "student/_sidebar.html" %}{% endblock %}
+{% block sidebar_nav_mobile %}{% include "student/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div id="dashboardGuide" class="mb-4"></div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card card-kk stat-card h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1">Profil &amp; Data Akademik (20%)</div>
+        <div class="h5 fw-bold mb-1" id="statProfileStatus">Memuat...</div>
+        <div class="small text-muted" id="statAcademicCount">-</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card card-kk stat-card h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1">Asesmen Mandiri (80%)</div>
+        <div class="h5 fw-bold mb-1" id="statAssessmentStatus">Memuat...</div>
+        <div class="small text-muted" id="statProfileVersion">-</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card card-kk stat-card stat-success h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1">Rekomendasi Teratas</div>
+        <div class="h5 fw-bold mb-1" id="statTopCareer">-</div>
+        <div class="small text-muted" id="statTopScore">-</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card card-kk stat-card stat-warning h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1">Profesi Terpilih &amp; Skill Gap</div>
+        <div class="h5 fw-bold mb-1" id="statSelectedCareer">-</div>
+        <div class="small text-muted" id="statGapSummary">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-7">
+    <div class="card card-kk h-100">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Profil Kompetensi Komposit Aktif (80% Asesmen + 20% Akademik)</h2>
+        <a href="{{ url_for('web.student_assessment') }}" class="btn btn-sm btn-outline-primary">Perbarui Asesmen</a>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Kompetensi</th>
+                <th>Kategori</th>
+                <th class="text-end">Asesmen (80%)</th>
+                <th class="text-end">Akademik (20%)</th>
+                <th class="text-end">Skor Komposit</th>
+              </tr>
+            </thead>
+            <tbody id="compositeTableBody">
+              <tr><td colspan="5" class="text-center text-muted py-4">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="card card-kk h-100">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Ringkasan 3 Rekomendasi Profesi</h2>
+        <a href="{{ url_for('web.student_recommendations') }}" class="btn btn-sm btn-outline-primary">Lihat Detail</a>
+      </div>
+      <div class="card-body" id="dashboardRecsList">
+        <p class="text-muted small mb-0">Memuat rekomendasi...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card card-kk">
+  <div class="card-header bg-white py-3">
+    <h2 class="h6 fw-bold mb-0">Riwayat Perhitungan &amp; Snapshot Sesi</h2>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Versi Profil</th>
+            <th>Waktu Perhitungan</th>
+            <th>Rekomendasi #1</th>
+            <th>Profesi Dipilih</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody">
+          <tr><td colspan="5" class="text-center text-muted py-4">Memuat riwayat...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/student_dashboard.js') }}"></script>
+{% endblock %}

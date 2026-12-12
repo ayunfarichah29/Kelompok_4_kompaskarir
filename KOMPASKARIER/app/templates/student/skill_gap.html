@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Analisis Skill Gap &amp; Rekomendasi Kegiatan{% endblock %}
+{% block page_heading %}Analisis Skill Gap &amp; Rekomendasi Kegiatan Pengembangan{% endblock %}
+
+{% block sidebar_nav %}{% include "student/_sidebar.html" %}{% endblock %}
+{% block sidebar_nav_mobile %}{% include "student/_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div id="skillGapAlert"></div>
+
+<div class="card card-kk mb-4" id="selectedCareerBanner" style="display: none;">
+  <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <div class="small text-muted">Profesi Terpilih</div>
+      <h2 class="h5 fw-bold mb-0" id="selectedCareerName">-</h2>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <div class="text-end">
+        <div class="small text-muted">Skor Kecocokan</div>
+        <div class="fw-bold text-primary fs-5" id="selectedCareerMatch">-</div>
+      </div>
+      <a href="{{ url_for('web.student_recommendations') }}" class="btn btn-outline-primary btn-sm">
+        Ganti Pilihan Profesi
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="card card-kk mb-4">
+  <div class="card-header bg-white py-3">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-bar-chart-steps me-1 text-primary"></i> Perbandingan Skor Komposit Mahasiswa vs Target Skor Minimum</h2>
+  </div>
+  <div class="card-body" id="skillGapContainer">
+    <p class="text-muted small mb-0">Memuat hasil analisis skill gap...</p>
+  </div>
+</div>
+
+<div class="card card-kk">
+  <div class="card-header bg-white py-3">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-lightbulb me-1 text-warning"></i> Rekomendasi Kegiatan Pengembangan yang Harus Dilakukan</h2>
+  </div>
+  <div class="card-body" id="learningResourcesContainer">
+    <p class="text-muted small mb-0">Memuat daftar kegiatan pengembangan...</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/student_skill_gap.js') }}"></script>
+{% endblock %}
